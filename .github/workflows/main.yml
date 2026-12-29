@@ -32,6 +32,19 @@ jobs:
           echo "BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
           echo "Detected BUILD_DIR=$BUILD_DIR"
 
+      - name: Set up Rust Android Targets
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+
+      - name: Test & Build Rust Native Engine (libdk_engine.so)
+        working-directory: ${{ env.BUILD_DIR }}
+        run: |
+          if [ -f "rust_engine/Cargo.toml" ]; then
+            (cd rust_engine && cargo test -- --nocapture)
+            chmod +x rust_engine/build_android.sh
+            bash rust_engine/build_android.sh
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -43,9 +56,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Run Unit Tests & Build Debug APK
         working-directory: ${{ env.BUILD_DIR }}
-        run: gradle assembleDebug --no-daemon
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
